@@ -71,9 +71,10 @@ namespace RobloxStudioModManager
             RegistryKey robloxPlaceCmd = robloxPlace.GetSubKey("shell", "open", "command");
             robloxPlaceCmd.SetValue(_, $"\"{modManagerPath}\" -task EditFile -localPlaceFile \"%1\"");
 
-            // Pass the .rbxl and .rbxlx file formats to Roblox.Place
+            // Pass the .rbx, .rbxl and .rbxlx file formats to Roblox.Place
             RegistryKey[] robloxLevelPass =
             {
+                classes.GetSubKey(".rbx"),
                 classes.GetSubKey(".rbxl"),
                 classes.GetSubKey(".rbxlx")
             };
