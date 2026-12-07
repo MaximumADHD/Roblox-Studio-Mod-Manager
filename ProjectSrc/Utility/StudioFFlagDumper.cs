@@ -11,14 +11,23 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace RobloxStudioModManager
 {
+    public enum CppFlagType: uint
+    {
+        Flag = 0,
+        Int = 2,
+        String = 3,
+        Log = 4,
+    }
+
     public class CppFlagEntry
     {
         public string Name;
         public string FullName;
-        public uint Type;
+        public CppFlagType Type;
         public ulong Variable;
     }
 
@@ -26,9 +35,11 @@ namespace RobloxStudioModManager
     {
         public byte[] Binary;
         public ulong ImageBase;
+
         public ImageSectionHeader Text;
         public ImageSectionHeader RData;
         public ImageSectionHeader Data;
+
         public List<CppFlagEntry> Flags;
     }
 
@@ -92,17 +103,26 @@ namespace RobloxStudioModManager
 
         /// <summary>
         /// Dumps the default values of flags defined via game:DefineFast*(name, default) in ExtraContent Lua files.
+        /// Files are scanned in parallel, with duplicate definitions resolved in directory enumeration order.
         /// </summary>
         public static Dictionary<string, string> DumpLuaFlagDefaults(string extraContentPath)
         {
-            var defaults = new Dictionary<string, string>();
+            string[] files = Directory.GetFiles(extraContentPath, "*.lua", SearchOption.AllDirectories);
+            var fileDefaults = new Dictionary<string, string>[files.Length];
 
-            foreach (var file in Directory.GetFiles(extraContentPath, "*.lua", SearchOption.AllDirectories))
+            Parallel.For(0, files.Length, new ParallelOptions
             {
-                string contents = File.ReadAllText(file);
+                MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 8)
+            }, i =>
+            {
+                string contents = File.ReadAllText(files[i]);
+                Dictionary<string, string> defaults = null;
 
                 foreach (Match match in luaDefineRegex.Matches(contents))
                 {
+                    if (defaults == null)
+                        defaults = new Dictionary<string, string>();
+
                     string flag = $"F{match.Groups[1]}{match.Groups[2]}";
                     string value = match.Groups[3].Value;
 
@@ -113,15 +133,26 @@ namespace RobloxStudioModManager
 
                     defaults.TryAdd(flag, value);
                 }
+
+                fileDefaults[i] = defaults;
+            });
+
+            var result = new Dictionary<string, string>();
+
+            // Merge in the original order so parallel completion cannot change which definition wins.
+            foreach (var defaults in fileDefaults)
+            {
+                if (defaults == null)
+                    continue;
+
+                foreach (var pair in defaults)
+                {
+                    result.TryAdd(pair.Key, pair.Value);
+                }
             }
 
-            return defaults;
+            return result;
         }
-
-
-        private const uint TYPE_STRING = 3;
-        private const uint TYPE_INT = 2;
-        private const uint TYPE_LOG = 4;
 
         /// <summary>
         /// Dumps all C++ defined flags found within the RobloxStudioBeta executable
@@ -152,7 +183,7 @@ namespace RobloxStudioModManager
 
             foreach (var flag in scan.Flags)
             {
-                if (flag.Type == TYPE_STRING)
+                if (flag.Type == CppFlagType.String)
                 {
                     strings.Add(flag);
                     continue;
@@ -164,7 +195,7 @@ namespace RobloxStudioModManager
 
                 switch (flag.Type)
                 {
-                    case TYPE_INT:
+                    case CppFlagType.Int:
                     {
                         int value = offset >= 0
                             ? BitConverter.ToInt32(binary, (int)offset)
@@ -173,14 +204,14 @@ namespace RobloxStudioModManager
                         defaults[flag.FullName] = value.ToString(CultureInfo.InvariantCulture);
                         break;
                     }
-                    case TYPE_LOG:
+                    case CppFlagType.Log:
                     {
                         byte value = binary[offset];
 
                         defaults[flag.FullName] = value >= 0
                             ? value.ToString(CultureInfo.InvariantCulture)
                             : "0";
-                        
+
                         break;
                     }
                     default:
@@ -536,7 +567,7 @@ namespace RobloxStudioModManager
                         {
                             Name = name,
                             FullName = scopePrefix + typeName + name,
-                            Type = type,
+                            Type = (CppFlagType)type,
                             Variable = third,
                         };
                     }
