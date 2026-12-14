@@ -9,7 +9,7 @@
 
 # What is this?
 
-The **Roblox Studio Mod Manager** is an open-source alternative bootstrapper for Roblox Studio. It is intended for power users who want to make experimental changes/tweaks to Roblox Studio without those changes being overwritten, and experiment with new features of Roblox Studio before the general public.
+The **Roblox Studio Mod Manager** is an **unofficial**, open-source, alternative bootstrapper for Roblox Studio. It is intended for power users who want to make experimental changes/tweaks to Roblox Studio without those changes being overwritten between version upgrades, and to experiment with new/unstable features of Roblox Studio before the general public.
 
 # Features
 * File overrides are sustained between updates.
@@ -19,6 +19,12 @@ The **Roblox Studio Mod Manager** is an open-source alternative bootstrapper for
 * File updates from Roblox's deployment servers are only applied where needed.
 * Runs and installs in a separate directory, 100% independent of Roblox Studio's bootstrapper.
 
+
+# Legal Mumbo Jumbo
+
+**This project is not associated with Roblox Corporation.**
+
+The modified Roblox Studio logo is a deliberate, transformative remix. In the spirit of open-source software and creative independence, this modified design serves as a visual commentary on breaking away from rigid, locked-down default tooling. Rather than attempting to imitate the official software, the altered aesthetic signals that this is a distinct, rebellious alternative built by and for the community. As such, the project author feels the branding violation is fair use.
 
 # Downloads
 The latest version can be found on the ***Releases*** page of this repository:<br/>
